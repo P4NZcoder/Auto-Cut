@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ตัดต่อ AI | Thai Video Editor</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="23 7 16 12 23 17 23 7"/>
+                    <rect x="1" y="5" width="15" height="14" rx="2"/>
+                </svg>
+            </div>
+            <span class="logo-text">ตัดต่อ<span>AI</span></span>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-ghost" onclick="openAPIModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M12 1v6M12 17v6M4.22 4.22l4.24 4.24M15.54 15.54l4.24 4.24M1 12h6M17 12h6M4.22 19.78l4.24-4.24M15.54 8.46l4.24-4.24"/>
+                </svg>
+                ตั้งค่า API
+            </button>
+            <button class="btn btn-secondary" onclick="exportProject()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                ส่งออก
+            </button>
+            <button class="btn btn-primary" onclick="saveProject()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                    <polyline points="17 21 17 13 7 13 7 21"/>
+                    <polyline points="7 3 7 8 15 8"/>
+                </svg>
+                บันทึก
+            </button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Left Sidebar - Clips -->
+        <aside class="sidebar-left">
+            <div class="sidebar-header">
+                <div class="sidebar-title">คลิปวิดีโอ</div>
+                <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+                    <div class="upload-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                    </div>
+                    <div class="upload-text">วางไฟล์ที่นี่</div>
+                    <div class="upload-hint">MP4, MOV, AVI, MKV</div>
+                </div>
+                <input type="file" id="fileInput" multiple accept="video/*" style="display: none" onchange="handleFileUpload(event)">
+            </div>
+            <div class="clips-list" id="clipsList"></div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="preview-container">
+                <div class="preview-wrapper">
+                    <video id="previewVideo" class="preview-video" style="display: none;"></video>
+                    <div class="preview-placeholder" id="previewPlaceholder">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <rect x="2" y="2" width="20" height="20" rx="2"/>
+                            <circle cx="12" cy="12" r="4"/>
+                            <line x1="12" y1="8" x2="12" y2="12"/>
+                        </svg>
+                        <div>อัปโหลดวิดีโอเพื่อเริ่มตัดต่อ</div>
+                    </div>
+                    <div class="subtitle-overlay" id="subtitleOverlay" style="display: none;">
+                        <div class="subtitle-text" id="subtitleText"></div>
+                    </div>
+                    <div class="preview-controls" id="previewControls" style="display: none;">
+                        <div class="progress-bar" id="progressBar" onclick="seekVideo(event)">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <div class="controls-row">
+                            <div class="playback-controls">
+                                <button class="control-btn" onclick="skipBackward()">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polygon points="11 19 2 12 11 5 11 19"/>
+                                        <polygon points="22 19 13 12 22 5 22 19"/>
+                                    </svg>
+                                </button>
+                                <button class="control-btn play-btn" id="playBtn" onclick="togglePlay()">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                        <polygon points="5 3 19 12 5 21 5 3"/>
+                                    </svg>
+                                </button>
+                                <button class="control-btn" onclick="skipForward()">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polygon points="13 19 22 12 13 5 13 19"/>
+                                        <polygon points="2 19 11 12 2 5 2 19"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="time-display">
+                                <span id="currentTime">00:00</span> / <span id="totalTime">00:00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timeline -->
+            <div class="timeline-container">
+                <div class="timeline-header">
+                    <div class="timeline-tools">
+                        <button class="tool-btn active" title="เลือก">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/>
+                            </svg>
+                        </button>
+                        <button class="tool-btn" title="ตัด" onclick="cutAtPlayhead()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+                                <line x1="20" y1="4" x2="8.12" y2="15.88"/>
+                                <line x1="14.47" y1="14.48" x2="20" y2="20"/>
+                            </svg>
+                        </button>
+                        <button class="tool-btn" title="ลบ" onclick="deleteSelected()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                        </button>
+                        <button class="tool-btn" title="Undo" onclick="undo()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+                            </svg>
+                        </button>
+                        <button class="tool-btn" title="Redo" onclick="redo()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="zoom-controls">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/><line x1="8" y1="11" x2="14" y2="11"/>
+                        </svg>
+                        <input type="range" class="zoom-slider" min="1" max="5" value="2" id="zoomSlider">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="timeline-ruler"><div class="ruler-marks" id="rulerMarks"></div></div>
+                <div class="timeline-tracks" id="timelineTracks">
+                    <div class="playhead" id="playhead"></div>
+                    <div class="track">
+                        <span class="track-label">วิดีโอ</span>
+                        <div class="track-clips" id="videoTrack"></div>
+                    </div>
+                    <div class="track">
+                        <span class="track-label">ซับ</span>
+                        <div class="track-clips" id="subtitleTrack"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Sidebar - AI Controls -->
+        <aside class="sidebar-right">
+            <div class="process-section">
+                <button class="process-btn" id="processBtn" onclick="startAIProcess()" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/>
+                    </svg>
+                    เริ่มประมวลผล AI
+                </button>
+            </div>
+
+            <div class="ai-status" id="aiStatus" style="display: none;">
+                <div class="ai-status-header">
+                    <div class="ai-indicator processing" id="aiIndicator"></div>
+                    <span class="ai-status-text" id="aiStatusText">กำลังประมวลผล...</span>
+                </div>
+                <div class="ai-progress"><div class="ai-progress-bar" id="aiProgressBar"></div></div>
+                <div class="ai-tasks">
+                    <div class="ai-task" id="task1"><span class="task-icon">○</span> ถอดเสียง (Speech-to-Text)</div>
+                    <div class="ai-task" id="task2"><span class="task-icon">○</span> ตรวจจับความเงียบ</div>
+                    <div class="ai-task" id="task3"><span class="task-icon">○</span> ตัดจังหวะผิด/พูดติด</div>
+                    <div class="ai-task" id="task4"><span class="task-icon">○</span> สร้างซับไตเติล</div>
+                </div>
+            </div>
+
+            <!-- Silence Detection -->
+            <div class="panel">
+                <div class="panel-header" onclick="togglePanel(this)">
+                    <span class="panel-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                            <line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>
+                        </svg>
+                        ตั้งค่าตัดเสียง
+                    </span>
+                    <div class="panel-toggle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+                </div>
+                <div class="panel-content">
+                    <div class="setting-group">
+                        <label class="setting-label">ค่าความเงียบ (dB)<span class="setting-value" id="silenceThresholdValue">-35 dB</span></label>
+                        <input type="range" class="slider-input" id="silenceThreshold" min="-60" max="-20" value="-35" oninput="updateSilenceValue()">
+                    </div>
+                    <div class="setting-group">
+                        <label class="setting-label">ระยะเวลาเงียบขั้นต่ำ<span class="setting-value" id="silenceDurationValue">0.8s</span></label>
+                        <input type="range" class="slider-input" id="silenceDuration" min="0.3" max="3" step="0.1" value="0.8" oninput="updateDurationValue()">
+                    </div>
+                    <div class="setting-group">
+                        <label class="setting-label">Padding ก่อน/หลังตัด<span class="setting-value" id="paddingValue">0.2s</span></label>
+                        <input type="range" class="slider-input" id="paddingDuration" min="0" max="1" step="0.1" value="0.2" oninput="updatePaddingValue()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Speech Recognition -->
+            <div class="panel">
+                <div class="panel-header" onclick="togglePanel(this)">
+                    <span class="panel-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                        </svg>
+                        ถอดเสียงพูด
+                    </span>
+                    <div class="panel-toggle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+                </div>
+                <div class="panel-content">
+                    <div class="setting-group">
+                        <label class="setting-label">ภาษา</label>
+                        <select class="select-input" id="languageSelect">
+                            <option value="th">ไทย (กลาง)</option>
+                            <option value="th-isan">ไทย (อีสาน)</option>
+                            <option value="th-northern">ไทย (เหนือ)</option>
+                            <option value="th-southern">ไทย (ใต้)</option>
+                            <option value="th-en">ไทย + อังกฤษ</option>
+                        </select>
+                    </div>
+                    <div class="setting-group">
+                        <label class="setting-label">คำศัพท์เฉพาะ</label>
+                        <input type="text" class="text-input" id="customVocab" placeholder="เช่น: ไลฟ์สด, TikTok, แอดมิน">
+                    </div>
+                    <div class="checkbox-group">
+                        <label class="checkbox-item">
+                            <input type="checkbox" class="checkbox-input" id="autoDetectSpeaker" checked>
+                            <span class="checkbox-label">แยกผู้พูด (Diarization)</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" class="checkbox-input" id="detectFillerWords" checked>
+                            <span class="checkbox-label">ตรวจจับคำฟุ่มเฟือย</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subtitle Settings -->
+            <div class="panel">
+                <div class="panel-header" onclick="togglePanel(this)">
+                    <span class="panel-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="3" width="20" height="18" rx="2"/>
+                            <line x1="6" y1="15" x2="18" y2="15"/><line x1="6" y1="19" x2="14" y2="19"/>
+                        </svg>
+                        ซับไตเติล
+                    </span>
+                    <div class="panel-toggle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+                </div>
+                <div class="panel-content">
+                    <div class="setting-group">
+                        <label class="setting-label">รูปแบบ</label>
+                        <select class="select-input" id="subtitleStyle">
+                            <option value="classic">Classic (พื้นดำ)</option>
+                            <option value="modern">Modern (เงา)</option>
+                            <option value="outline">Outline</option>
+                            <option value="karaoke">Karaoke</option>
+                        </select>
+                    </div>
+                    <div class="setting-group">
+                        <label class="setting-label">ขนาด</label>
+                        <select class="select-input" id="subtitleSize">
+                            <option value="small">เล็ก</option>
+                            <option value="medium" selected>กลาง</option>
+                            <option value="large">ใหญ่</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subtitle Editor -->
+            <div class="panel">
+                <div class="panel-header" onclick="togglePanel(this)">
+                    <span class="panel-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                        </svg>
+                        แก้ไขซับ
+                    </span>
+                    <div class="panel-toggle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+                </div>
+                <div class="panel-content">
+                    <div class="subtitle-list" id="subtitleList">
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <rect x="2" y="3" width="20" height="18" rx="2"/>
+                                <line x1="6" y1="15" x2="18" y2="15"/>
+                            </svg>
+                            <div class="empty-state-title">ยังไม่มีซับไตเติล</div>
+                            <div class="empty-state-desc">ซับจะแสดงหลังประมวลผล AI</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- API Config Modal -->
+    <div class="modal-overlay" id="apiModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">ตั้งค่า API Key</h2>
+                <button class="modal-close" onclick="closeAPIModal()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-desc">เลือก API สำหรับถอดเสียงภาษาไทย/อีสาน</p>
+                
+                <div class="api-option selected" onclick="selectAPI(this, 'openai')">
+                    <div class="api-option-header">
+                        <div class="api-logo openai">AI</div>
+                        <div class="api-name">OpenAI Whisper</div>
+                    </div>
+                    <div class="api-desc">ถอดเสียงภาษาไทยแม่นยำ รองรับ Speaker Diarization</div>
+                    <div class="api-features">
+                        <span class="api-feature">🇹🇭 ไทย</span>
+                        <span class="api-feature">⚡ เร็ว</span>
+                        <span class="api-feature">📍 Timestamp</span>
+                    </div>
+                    <div class="api-key-input">
+                        <input type="password" class="text-input" id="openaiKey" placeholder="sk-...">
+                    </div>
+                </div>
+
+                <div class="api-option" onclick="selectAPI(this, 'google')">
+                    <div class="api-option-header">
+                        <div class="api-logo google">G</div>
+                        <div class="api-name">Google Cloud Speech-to-Text</div>
+                    </div>
+                    <div class="api-desc">Chirp 3 รองรับภาษาไทยหลายสำเนียง</div>
+                    <div class="api-features">
+                        <span class="api-feature">🇹🇭 ไทย + สำเนียง</span>
+                        <span class="api-feature">🎯 แม่นยำ</span>
+                        <span class="api-feature">🔄 Real-time</span>
+                    </div>
+                    <div class="api-key-input">
+                        <input type="password" class="text-input" id="googleKey" placeholder="Google Cloud API Key">
+                    </div>
+                </div>
+
+                <div class="api-option" onclick="selectAPI(this, 'elevenlabs')">
+                    <div class="api-option-header">
+                        <div class="api-logo elevenlabs">11</div>
+                        <div class="api-name">ElevenLabs Scribe</div>
+                    </div>
+                    <div class="api-desc">ASR รุ่นใหม่ รองรับอีสานโดยเฉพาะ</div>
+                    <div class="api-features">
+                        <span class="api-feature">🇹🇭 ไทย/อีสาน</span>
+                        <span class="api-feature">👥 แยกผู้พูด</span>
+                        <span class="api-feature">🎵 Event Tag</span>
+                    </div>
+                    <div class="api-key-input">
+                        <input type="password" class="text-input" id="elevenlabsKey" placeholder="ElevenLabs API Key">
+                    </div>
+                </div>
+
+                <div class="api-option" onclick="selectAPI(this, 'gladia')">
+                    <div class="api-option-header">
+                        <div class="api-logo gladia">G</div>
+                        <div class="api-name">Gladia</div>
+                    </div>
+                    <div class="api-desc">100+ ภาษา รองรับ Multilingual</div>
+                    <div class="api-features">
+                        <span class="api-feature">🌐 100+ ภาษา</span>
+                        <span class="api-feature">📊 Sentiment</span>
+                        <span class="api-feature">🏷️ NER</span>
+                    </div>
+                    <div class="api-key-input">
+                        <input type="password" class="text-input" id="gladiaKey" placeholder="Gladia API Key">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeAPIModal()">ยกเลิก</button>
+                <button class="btn btn-primary" onclick="saveAPIConfig()">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
